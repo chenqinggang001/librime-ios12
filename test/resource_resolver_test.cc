@@ -1,9 +1,9 @@
 #include <fstream>
-#include <filesystem>
+#include <boost/filesystem.hpp>
 #include <gtest/gtest.h>
 #include <rime/resource.h>
 
-namespace fs = std::filesystem;
+namespace fs = boost::filesystem;
 using namespace rime;
 
 static const ResourceType kMineralsType = ResourceType{

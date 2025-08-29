@@ -40,7 +40,7 @@ RIME_DEPRECATED void RimeSetupLogging(const char* app_name) {
     rime_require_module_predict();
   }
   #endif
-    
+                                
 RIME_API Bool RimeRegisterModule(RimeModule* module) {
   if (!module || !module->module_name)
     return False;
