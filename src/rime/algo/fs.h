@@ -2,9 +2,15 @@
 #define RIME_FS_H_
 
 #include <chrono>
+#include <boost/filesystem.hpp>
 
 namespace rime {
 namespace filesystem {
+
+// Convert boost::filesystem::file_time_type to std::time_t
+inline std::time_t to_time_t(std::time_t t) {
+  return t;
+}
 
 template <typename TP>
 inline std::time_t to_time_t(TP tp) {

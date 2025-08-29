@@ -6,7 +6,7 @@
 //
 #include <fstream>
 #include <boost/algorithm/string.hpp>
-#include <filesystem>
+#include <boost/filesystem.hpp>
 #include <boost/scope_exit.hpp>
 #include <rime/common.h>
 #include <rime/deployer.h>
@@ -16,7 +16,7 @@
 #include <rime/dict/user_db.h>
 #include <rime/lever/user_dict_manager.h>
 
-namespace fs = std::filesystem;
+namespace fs = boost::filesystem;
 
 namespace rime {
 
@@ -40,7 +40,7 @@ void UserDictManager::GetUserDictList(UserDictList* user_dict_list,
     return;
   }
   for (fs::directory_iterator it(path_), end; it != end; ++it) {
-    string name = it->path().filename().u8string();
+    string name = it->path().filename().string();
     if (boost::ends_with(name, component->extension())) {
       boost::erase_last(name, component->extension());
       user_dict_list->push_back(name);
@@ -163,7 +163,7 @@ bool UserDictManager::UpgradeUserDict(const string& dict_name) {
   LOG(INFO) << "upgrading user dict '" << dict_name << "'.";
   path trash = deployer_->user_data_dir / "trash";
   if (!fs::exists(trash)) {
-    std::error_code ec;
+    boost::system::error_code ec;
     if (!fs::create_directories(trash, ec)) {
       LOG(ERROR) << "error creating directory '" << trash << "'.";
       return false;
@@ -180,7 +180,7 @@ bool UserDictManager::Synchronize(const string& dict_name) {
   bool success = true;
   path sync_dir(deployer_->sync_dir);
   if (!fs::exists(sync_dir)) {
-    std::error_code ec;
+    boost::system::error_code ec;
     if (!fs::create_directories(sync_dir, ec)) {
       LOG(ERROR) << "error creating directory '" << sync_dir << "'.";
       return false;

@@ -19,22 +19,28 @@ RIME_DEPRECATED void RimeSetupLogging(const char* app_name) {
   SetupLogging(app_name);
 }
 
-#if RIME_BUILD_SHARED_LIBS
-void rime_declare_module_dependencies() {}
-#else
-extern void rime_require_module_core();
-extern void rime_require_module_dict();
-extern void rime_require_module_gears();
-extern void rime_require_module_levers();
-// link to default modules explicitly when building static library.
-void rime_declare_module_dependencies() {
-  rime_require_module_core();
-  rime_require_module_dict();
-  rime_require_module_gears();
-  rime_require_module_levers();
-}
-#endif
-
+  #if RIME_BUILD_SHARED_LIBS
+  void rime_declare_module_dependencies() {}
+  #else
+  extern void rime_require_module_core();
+  extern void rime_require_module_dict();
+  extern void rime_require_module_gears();
+  extern void rime_require_module_levers();
+  extern void rime_require_module_lua();
+  extern void rime_require_module_octagram();
+  extern void rime_require_module_predict();
+  // link to default modules explicitly when building static library.
+  void rime_declare_module_dependencies() {
+    rime_require_module_core();
+    rime_require_module_dict();
+    rime_require_module_gears();
+    rime_require_module_levers();
+    rime_require_module_lua();
+    rime_require_module_octagram();
+    rime_require_module_predict();
+  }
+  #endif
+                                
 RIME_API Bool RimeRegisterModule(RimeModule* module) {
   if (!module || !module->module_name)
     return False;

@@ -9,7 +9,7 @@
 
 #include <algorithm>
 #include <boost/algorithm/string.hpp>
-#include <filesystem>
+#include <boost/filesystem.hpp>
 #include <boost/uuid/random_generator.hpp>
 #include <boost/uuid/uuid.hpp>
 #include <boost/uuid/uuid_io.hpp>
@@ -29,7 +29,7 @@
 #include <windows.h>
 #endif
 
-namespace fs = std::filesystem;
+namespace fs = boost::filesystem;
 
 namespace rime {
 
@@ -45,18 +45,18 @@ bool DetectModifications::Run(Deployer* deployer) {
   time_t last_modified = 0;
   try {
     for (auto dir : data_dirs_) {
-      path p = fs::canonical(dir);
+      path p(fs::canonical(dir));
       last_modified = (std::max)(last_modified,
-                                 filesystem::to_time_t(fs::last_write_time(p)));
+                                 rime::filesystem::to_time_t(fs::last_write_time(p)));
       if (fs::is_directory(p)) {
         for (fs::directory_iterator iter(p), end; iter != end; ++iter) {
           path entry(iter->path());
           if (fs::is_regular_file(fs::canonical(entry)) &&
-              entry.extension().u8string() == ".yaml" &&
-              entry.filename().u8string() != "user.yaml") {
+              entry.extension().string() == ".yaml" &&
+              entry.filename().string() != "user.yaml") {
             last_modified =
                 (std::max)(last_modified,
-                           filesystem::to_time_t(fs::last_write_time(entry)));
+                           rime::filesystem::to_time_t(fs::last_write_time(entry)));
           }
         }
       }
@@ -85,7 +85,7 @@ bool InstallationUpdate::Run(Deployer* deployer) {
   const path& user_data_path(deployer->user_data_dir);
   if (!fs::exists(user_data_path)) {
     LOG(INFO) << "creating user data dir: " << user_data_path;
-    std::error_code ec;
+    boost::system::error_code ec;
     if (!fs::create_directories(user_data_path, ec)) {
       LOG(ERROR) << "Error creating user data dir: " << user_data_path;
     }
@@ -263,7 +263,7 @@ SchemaUpdate::SchemaUpdate(TaskInitializer arg) : verbose_(false) {
 }
 
 static bool MaybeCreateDirectory(path dir) {
-  std::error_code ec;
+  boost::system::error_code ec;
   if (fs::create_directories(dir, ec)) {
     return true;
   }
@@ -314,7 +314,7 @@ static bool TrashDeprecatedUserCopy(const path& shared_copy,
       return false;
     }
     path backup = trash / user_copy.filename();
-    std::error_code ec;
+    boost::system::error_code ec;
     fs::rename(user_copy, backup, ec);
     if (ec) {
       LOG(ERROR) << "error trashing file " << user_copy;
@@ -419,7 +419,7 @@ static bool ConfigNeedsUpdate(Config* config) {
       continue;
     }
     if (recorded_time !=
-        (int)filesystem::to_time_t(fs::last_write_time(source_file))) {
+        (int)rime::filesystem::to_time_t(fs::last_write_time(source_file))) {
       LOG(INFO) << "source file " << (recorded_time ? "changed: " : "added: ")
                 << source_file;
       return true;
@@ -460,7 +460,7 @@ bool PrebuildAllSchemas::Run(Deployer* deployer) {
   for (fs::directory_iterator iter(shared_data_path), end; iter != end;
        ++iter) {
     path entry(iter->path());
-    if (boost::ends_with(entry.filename().u8string(), ".schema.yaml")) {
+    if (boost::ends_with(entry.filename().string(), ".schema.yaml")) {
       the<DeploymentTask> t(new SchemaUpdate(entry));
       if (!t->Run(deployer))
         success = false;
@@ -483,8 +483,8 @@ bool SymlinkingPrebuiltDictionaries::Run(Deployer* deployer) {
     if (fs::is_symlink(entry)) {
       try {
         // a symlink becomes dangling if the target file is no longer provided
-        std::error_code ec;
-        auto target_path = fs::canonical(entry, ec);
+        boost::system::error_code ec;
+        auto target_path = path(fs::canonical(entry, ec));
         bool bad_link = bool(ec);
         bool linked_to_shared_data =
             !bad_link && target_path.has_parent_path() &&
@@ -525,7 +525,7 @@ bool UserDictSync::Run(Deployer* deployer) {
 }
 
 static bool IsCustomizedCopy(const path& file_path) {
-  auto file_name = file_path.filename().u8string();
+  auto file_name = file_path.filename().string();
   if (boost::ends_with(file_name, ".yaml") &&
       !boost::ends_with(file_name, ".custom.yaml")) {
     Config config;
@@ -556,7 +556,7 @@ bool BackupConfigFiles::Run(Deployer* deployer) {
     path entry(iter->path());
     if (!fs::is_regular_file(entry))
       continue;
-    auto file_extension = entry.extension().u8string();
+    auto file_extension = entry.extension().string();
     bool is_yaml_file = file_extension == ".yaml";
     bool is_text_file = file_extension == ".txt";
     if (!is_yaml_file && !is_text_file)
@@ -570,7 +570,7 @@ bool BackupConfigFiles::Run(Deployer* deployer) {
       ++skipped;  // customized copy
       continue;
     }
-    std::error_code ec;
+    boost::system::error_code ec;
     fs::copy_file(entry, backup, fs::copy_options::overwrite_existing, ec);
     if (ec) {
       LOG(ERROR) << "error backing up file " << backup;
@@ -596,7 +596,7 @@ bool CleanupTrash::Run(Deployer* deployer) {
     path entry(iter->path());
     if (!fs::is_regular_file(entry))
       continue;
-    auto file_name = entry.filename().u8string();
+    auto file_name = entry.filename().string();
     if (file_name == "rime.log" || boost::ends_with(file_name, ".bin") ||
         boost::ends_with(file_name, ".reverse.kct") ||
         boost::ends_with(file_name, ".userdb.kct.old") ||
@@ -605,7 +605,7 @@ bool CleanupTrash::Run(Deployer* deployer) {
         return false;
       }
       path backup = trash / entry.filename();
-      std::error_code ec;
+      boost::system::error_code ec;
       fs::rename(entry, backup, ec);
       if (ec) {
         LOG(ERROR) << "error clean up file " << entry;
@@ -650,7 +650,7 @@ bool CleanOldLogFiles::Run(Deployer* deployer) {
     try {
       // preparing files
       for (const auto& entry : fs::directory_iterator(dir)) {
-        const string& file_name(entry.path().filename().u8string());
+        const string& file_name(entry.path().filename().string());
         if (entry.is_regular_file() && !entry.is_symlink() &&
             boost::starts_with(file_name, app_name) &&
             boost::ends_with(file_name, ".log") &&
@@ -658,7 +658,7 @@ bool CleanOldLogFiles::Run(Deployer* deployer) {
           files_to_remove.push_back(entry.path());
         } else if (entry.is_symlink()) {
           auto target = fs::read_symlink(entry.path());
-          const string& target_file_name(target.filename().u8string());
+          const string& target_file_name(target.filename().string());
           if (boost::starts_with(target_file_name, app_name) &&
               boost::ends_with(target_file_name, ".log")) {
             files_in_use.insert(target);

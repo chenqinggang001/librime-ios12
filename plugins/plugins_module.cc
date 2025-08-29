@@ -5,8 +5,14 @@
 
 #include <algorithm>
 #include <boost/algorithm/string.hpp>
+
+// Handle BOOST_DLL_USE_STD_FS compatibility
+#ifdef BOOST_DLL_USE_STD_FS
+#undef BOOST_DLL_USE_STD_FS
+#endif
+
 #include <boost/dll.hpp>
-#include <filesystem>
+#include <boost/filesystem.hpp>
 #include <rime/build_config.h>
 #include <rime/common.h>
 #include <rime/component.h>
@@ -14,7 +20,7 @@
 #include <rime/registry.h>
 #include <rime_api.h>
 
-namespace fs = std::filesystem;
+namespace fs = boost::filesystem;
 
 namespace rime {
 
@@ -49,7 +55,7 @@ void PluginManager::LoadPlugins(path plugins_dir) {
           LOG(INFO) << "loading plugin '" << plugin_name << "' from "
                     << plugin_file;
           try {
-            auto plugin_lib = boost::dll::shared_library(plugin_file);
+            auto plugin_lib = boost::dll::shared_library(boost::filesystem::path(plugin_file));
             plugin_libs_[plugin_name] = plugin_lib;
           } catch (const std::exception& ex) {
             LOG(ERROR) << "error loading plugin " << plugin_name << ": "
